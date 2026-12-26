@@ -1,4 +1,4 @@
-import type { Flexibility, Lang } from "./types";
+import type { Direction, Flexibility, Lang } from "./types";
 
 export const LANG_STORAGE_KEY = "car-relay-lang";
 export const LANG_COOKIE = "car-relay-lang";
@@ -33,7 +33,18 @@ export const copy = {
     classSuv: "SUV / גחון גבוה",
     classAny: "כל רכב",
     pickup: "איסוף",
-    dropoff: "מסירה / נקודת מפגש",
+    dropoff: "מסירה / החזרה",
+    directionLabel: "כיוון הנסיעה (חובה)",
+    directionNorthToSouth: "צפון לדרום",
+    directionSouthToNorth: "דרום לצפון",
+    directionNorthToSouthHint: "ברילוצ׳ה / פוארטו מונט ← אל קלפאטה / בלמסדה / אושואיה",
+    directionSouthToNorthHint: "אושואיה / אל קלפאטה / בלמסדה ← ברילוצ׳ה / פוארטו מונט",
+    directionBadgeNorthToSouth: "צפון לדרום",
+    directionBadgeSouthToNorth: "דרום לצפון",
+    directionAll: "כל הכיוונים",
+    chooseDirectionFirst:
+      "בחרו קודם כיוון נסיעה (צפון לדרום או דרום לצפון) כדי לבחור נקודות איסוף והחזרה",
+    directionRequired: "חובה לבחור כיוון נסיעה: צפון לדרום או דרום לצפון",
     dates: "תאריכים",
     tripLength: "אורך הנסיעה",
     days: "ימים",
@@ -154,6 +165,16 @@ export const copy = {
     classAny: "Any car",
     pickup: "Pickup",
     dropoff: "Drop-off / handoff",
+    directionLabel: "Trip direction (required)",
+    directionNorthToSouth: "North to South",
+    directionSouthToNorth: "South to North",
+    directionNorthToSouthHint: "Bariloche / Puerto Montt → El Calafate / Balmaceda / Ushuaia",
+    directionSouthToNorthHint: "Ushuaia / El Calafate / Balmaceda → Bariloche / Puerto Montt",
+    directionBadgeNorthToSouth: "North → South",
+    directionBadgeSouthToNorth: "South → North",
+    directionAll: "All directions",
+    chooseDirectionFirst: "Choose a direction first to pick your pickup and drop-off hubs",
+    directionRequired: "Please choose a trip direction: North to South or South to North",
     dates: "Dates",
     tripLength: "Trip length",
     days: "days",
@@ -249,6 +270,11 @@ export type Copy = { [K in keyof (typeof copy)["he"]]: string };
 
 export function t(lang: Lang): Copy {
   return copy[lang];
+}
+
+export function directionLabel(lang: Lang, direction: Direction): string {
+  const dict = t(lang);
+  return direction === "south_to_north" ? dict.directionBadgeSouthToNorth : dict.directionBadgeNorthToSouth;
 }
 
 export function flexibilityLabel(lang: Lang, flexibility: Flexibility): string {

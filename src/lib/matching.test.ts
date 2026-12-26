@@ -5,6 +5,7 @@ import type { PublicTrip } from "./types";
 
 function trip(overrides: Partial<PublicTrip> & Pick<PublicTrip, "id">): PublicTrip {
   return {
+    direction: "north_to_south",
     pickupHubs: ["bariloche"],
     dropoffHubs: ["el-calafate"],
     startDate: "2027-01-10",
@@ -38,6 +39,7 @@ describe("matching engine", () => {
     const south = trip({ id: "south" });
     const north = trip({
       id: "north",
+      direction: "south_to_north",
       pickupHubs: ["el-calafate"],
       dropoffHubs: ["bariloche"],
       startDate: "2027-01-19",
@@ -60,12 +62,39 @@ describe("matching engine", () => {
     expect(evaluateRelay(a, b)).toBeNull();
   });
 
+  it("does not pair same-direction trips even when a handoff city overlaps", () => {
+    const a = trip({ id: "a", direction: "north_to_south" });
+    const b = trip({
+      id: "b",
+      direction: "north_to_south",
+      pickupHubs: ["el-calafate"],
+      dropoffHubs: ["ushuaia"],
+      startDate: "2027-01-20",
+      endDate: "2027-01-30",
+    });
+    expect(evaluateRelay(a, b)).toBeNull();
+  });
+
+  it("pairs opposite-direction trips when directions differ", () => {
+    const southbound = trip({ id: "southbound", direction: "north_to_south" });
+    const northbound = trip({
+      id: "northbound",
+      direction: "south_to_north",
+      pickupHubs: ["el-calafate"],
+      dropoffHubs: ["bariloche"],
+      startDate: "2027-01-20",
+      endDate: "2027-01-30",
+    });
+    expect(evaluateRelay(southbound, northbound)).not.toBeNull();
+  });
+
   it("rejects a handoff outside combined flexibility", () => {
     const a = trip({ id: "a", flexibility: "exact" });
     const b = trip({
       id: "b",
+      direction: "south_to_north",
       pickupHubs: ["el-calafate"],
-      dropoffHubs: ["ushuaia"],
+      dropoffHubs: ["bariloche"],
       startDate: "2027-01-25",
       endDate: "2027-02-04",
       flexibility: "exact",
@@ -77,8 +106,9 @@ describe("matching engine", () => {
     const a = trip({ id: "a", flexibility: "flex12" });
     const b = trip({
       id: "b",
+      direction: "south_to_north",
       pickupHubs: ["el-calafate"],
-      dropoffHubs: ["ushuaia"],
+      dropoffHubs: ["bariloche"],
       startDate: "2027-01-22",
       endDate: "2027-02-01",
       flexibility: "exact",
@@ -92,6 +122,7 @@ describe("matching engine", () => {
     const a = trip({ id: "a" });
     const b = trip({
       id: "b",
+      direction: "south_to_north",
       pickupHubs: ["el-calafate"],
       dropoffHubs: ["bariloche"],
       startDate: "2027-01-20",
@@ -105,6 +136,7 @@ describe("matching engine", () => {
     const a = trip({ id: "a", transmission: "automatic", carClass: "4x4" });
     const good = trip({
       id: "good",
+      direction: "south_to_north",
       pickupHubs: ["el-calafate"],
       dropoffHubs: ["bariloche"],
       startDate: "2027-01-20",
@@ -112,6 +144,7 @@ describe("matching engine", () => {
     });
     const clash = trip({
       id: "clash",
+      direction: "south_to_north",
       pickupHubs: ["el-calafate"],
       dropoffHubs: ["bariloche"],
       startDate: "2027-01-20",
@@ -132,7 +165,11 @@ describe("matching engine", () => {
     expect(relays.length).toBeGreaterThanOrEqual(4);
     const ids = relays.map((relay) => [relay.tripA.id, relay.tripB.id].sort().join(":"));
     expect(ids).toEqual(expect.arrayContaining(["seed-1:seed-2", "seed-3:seed-4", "seed-5:seed-6"]));
+    expect(ids).not.toContain("seed-1:seed-5");
     expect(findMatchesForTrip(SEED_TRIPS[0], SEED_TRIPS).length).toBeGreaterThanOrEqual(1);
+    for (const relay of relays) {
+      expect(relay.tripA.direction).not.toBe(relay.tripB.direction);
+    }
   });
 
   it("never includes edit tokens on public match payloads", () => {

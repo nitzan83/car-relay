@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { endDateFromLength, tripLengthDays } from "@/lib/dates";
+import { hubsForDirection } from "@/lib/hubs";
 import { LANGUAGE_CHIPS } from "@/lib/i18n";
 import type {
   CarClass,
   DepositPref,
+  Direction,
   Flexibility,
   PublicTrip,
   Transmission,
@@ -14,7 +16,10 @@ import type {
 import { HubPicker } from "./HubPicker";
 import { useLang } from "./LanguageProvider";
 
-const empty: TripInput = {
+type TripFormState = Omit<TripInput, "direction"> & { direction: Direction | null };
+
+const empty: TripFormState = {
+  direction: null,
   pickupHubs: [],
   dropoffHubs: [],
   startDate: "2027-01-15",
@@ -39,6 +44,7 @@ const empty: TripInput = {
 
 export function tripToInput(trip: PublicTrip): TripInput {
   return {
+    direction: trip.direction,
     pickupHubs: trip.pickupHubs,
     dropoffHubs: trip.dropoffHubs,
     startDate: trip.startDate,
@@ -72,7 +78,9 @@ export function TripForm({
   onSubmit: (input: TripInput) => Promise<void>;
 }) {
   const { copy } = useLang();
-  const [form, setForm] = useState<TripInput>(initial ?? empty);
+  const [form, setForm] = useState<TripFormState>(
+    initial ? { ...initial, direction: initial.direction } : empty,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -81,16 +89,39 @@ export function TripForm({
     [form.startDate, form.endDate],
   );
 
-  function patch(partial: Partial<TripInput>) {
+  function patch(partial: Partial<TripFormState>) {
     setForm((current) => ({ ...current, ...partial }));
+  }
+
+  function selectDirection(direction: Direction) {
+    setForm((current) => {
+      if (current.direction === direction) return current;
+      return {
+        ...current,
+        direction,
+        pickupHubs: current.direction ? [] : current.pickupHubs,
+        dropoffHubs: current.direction ? [] : current.dropoffHubs,
+      };
+    });
+    setError("");
   }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (!form.direction) {
+      setError(copy.directionRequired);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      await onSubmit({ ...form, tripLengthDays: length, telegram: form.telegram || null, email: form.email || null });
+      await onSubmit({
+        ...form,
+        direction: form.direction,
+        tripLengthDays: length,
+        telegram: form.telegram || null,
+        email: form.email || null,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "error");
     } finally {
@@ -100,16 +131,58 @@ export function TripForm({
 
   return (
     <form onSubmit={handleSubmit} className="card space-y-4 p-4">
-      <HubPicker
-        label={copy.pickup}
-        value={form.pickupHubs}
-        onChange={(pickupHubs) => patch({ pickupHubs })}
-      />
-      <HubPicker
-        label={copy.dropoff}
-        value={form.dropoffHubs}
-        onChange={(dropoffHubs) => patch({ dropoffHubs })}
-      />
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold">{copy.directionLabel}</legend>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {(
+            [
+              ["north_to_south", copy.directionNorthToSouth, copy.directionNorthToSouthHint],
+              ["south_to_north", copy.directionSouthToNorth, copy.directionSouthToNorthHint],
+            ] as const
+          ).map(([id, title, hint]) => {
+            const selected = form.direction === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => selectDirection(id)}
+                className={`rounded-2xl border px-3 py-3 text-start ${
+                  selected
+                    ? "border-[#16302B] bg-[#16302B] text-white"
+                    : "border-[#16302B]/15 bg-white text-[#16302B]"
+                }`}
+              >
+                <div className="text-base font-bold">{title}</div>
+                <div className={`mt-1 text-xs leading-5 ${selected ? "text-white/80" : "text-[#16302B]/70"}`}>
+                  {hint}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      {form.direction ? (
+        <>
+          <HubPicker
+            label={copy.pickup}
+            value={form.pickupHubs}
+            hubs={hubsForDirection(form.direction, "pickup")}
+            onChange={(pickupHubs) => patch({ pickupHubs })}
+          />
+          <HubPicker
+            label={copy.dropoff}
+            value={form.dropoffHubs}
+            hubs={hubsForDirection(form.direction, "dropoff")}
+            onChange={(dropoffHubs) => patch({ dropoffHubs })}
+          />
+        </>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-[#16302B]/20 bg-[#F7F5F0] px-4 py-5 text-sm leading-6 text-[#16302B]/70">
+          {copy.chooseDirectionFirst}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <label className="text-sm font-semibold">

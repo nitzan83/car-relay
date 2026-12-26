@@ -111,6 +111,7 @@ export function evaluateRelay(
 ): MatchResult | null {
   const a = toPublicTrip(tripX);
   const b = toPublicTrip(tripY);
+  if (a.direction === b.direction) return null;
   const forward = orientation(a, b);
   const reverse = orientation(b, a);
   if (!forward && !reverse) return null;

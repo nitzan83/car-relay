@@ -20,6 +20,7 @@ function seed(
 export const SEED_TRIPS: TripRecord[] = [
   seed({
     id: "seed-1",
+    direction: "north_to_south",
     pickupHubs: ["bariloche"],
     dropoffHubs: ["el-calafate", "puerto-natales"],
     startDate: "2027-01-10",
@@ -43,6 +44,7 @@ export const SEED_TRIPS: TripRecord[] = [
   }),
   seed({
     id: "seed-2",
+    direction: "south_to_north",
     pickupHubs: ["el-calafate"],
     dropoffHubs: ["bariloche"],
     startDate: "2027-01-19",
@@ -66,6 +68,7 @@ export const SEED_TRIPS: TripRecord[] = [
   }),
   seed({
     id: "seed-3",
+    direction: "north_to_south",
     pickupHubs: ["puerto-montt"],
     dropoffHubs: ["balmaceda", "coyhaique"],
     startDate: "2027-01-15",
@@ -89,6 +92,7 @@ export const SEED_TRIPS: TripRecord[] = [
   }),
   seed({
     id: "seed-4",
+    direction: "south_to_north",
     pickupHubs: ["balmaceda", "coyhaique"],
     dropoffHubs: ["puerto-montt"],
     startDate: "2027-02-03",
@@ -112,6 +116,7 @@ export const SEED_TRIPS: TripRecord[] = [
   }),
   seed({
     id: "seed-5",
+    direction: "north_to_south",
     pickupHubs: ["el-calafate"],
     dropoffHubs: ["ushuaia"],
     startDate: "2027-01-22",
@@ -135,6 +140,7 @@ export const SEED_TRIPS: TripRecord[] = [
   }),
   seed({
     id: "seed-6",
+    direction: "south_to_north",
     pickupHubs: ["ushuaia"],
     dropoffHubs: ["el-calafate", "el-chalten"],
     startDate: "2027-01-31",
@@ -158,6 +164,7 @@ export const SEED_TRIPS: TripRecord[] = [
   }),
   seed({
     id: "seed-7",
+    direction: "south_to_north",
     pickupHubs: ["puerto-natales"],
     dropoffHubs: ["bariloche"],
     startDate: "2027-01-22",

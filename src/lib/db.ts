@@ -8,10 +8,12 @@ import {
   memoryListTrips,
   memoryUpdateTrip,
 } from "./memory-db";
+import { inferDirection, isDirection } from "./hubs";
 import { SEED_TRIPS } from "./seeds";
 import type {
   CarClass,
   DepositPref,
+  Direction,
   Flexibility,
   PublicTrip,
   Transmission,
@@ -79,11 +81,19 @@ function asStringArray(value: unknown): string[] {
   return [];
 }
 
+function rowDirection(row: Record<string, unknown>, pickupHubs: string[], dropoffHubs: string[]): Direction {
+  if (isDirection(row.direction)) return row.direction;
+  return inferDirection(pickupHubs, dropoffHubs);
+}
+
 function rowToTrip(row: Record<string, unknown>): TripRecord {
+  const pickupHubs = asStringArray(row.pickup_hubs);
+  const dropoffHubs = asStringArray(row.dropoff_hubs);
   return {
     id: String(row.id),
-    pickupHubs: asStringArray(row.pickup_hubs),
-    dropoffHubs: asStringArray(row.dropoff_hubs),
+    direction: rowDirection(row, pickupHubs, dropoffHubs),
+    pickupHubs,
+    dropoffHubs,
     startDate: asIsoDate(row.start_date),
     endDate: asIsoDate(row.end_date),
     tripLengthDays: Number(row.trip_length_days),
@@ -121,6 +131,7 @@ async function bootstrapNeon(): Promise<void> {
   await sql`
     CREATE TABLE IF NOT EXISTS trips (
       id TEXT PRIMARY KEY,
+      direction TEXT NOT NULL DEFAULT 'north_to_south',
       pickup_hubs TEXT[] NOT NULL,
       dropoff_hubs TEXT[] NOT NULL,
       start_date DATE NOT NULL,
@@ -154,6 +165,31 @@ async function bootstrapNeon(): Promise<void> {
       value TEXT NOT NULL
     )
   `;
+  await sql`ALTER TABLE trips ADD COLUMN IF NOT EXISTS direction TEXT`;
+
+  const missingDirection = await sql`
+    SELECT id, pickup_hubs, dropoff_hubs, direction
+    FROM trips
+    WHERE direction IS NULL
+       OR direction NOT IN ('north_to_south', 'south_to_north')
+  `;
+  for (const row of missingDirection) {
+    const record = row as Record<string, unknown>;
+    const direction = inferDirection(asStringArray(record.pickup_hubs), asStringArray(record.dropoff_hubs));
+    await sql`UPDATE trips SET direction = ${direction} WHERE id = ${String(record.id)}`;
+  }
+
+  for (const trip of SEED_TRIPS) {
+    await sql`
+      UPDATE trips
+      SET direction = ${trip.direction}
+      WHERE id = ${trip.id} AND is_seed = TRUE
+    `;
+  }
+
+  await sql`UPDATE trips SET direction = 'north_to_south' WHERE direction IS NULL`;
+  await sql`ALTER TABLE trips ALTER COLUMN direction SET DEFAULT 'north_to_south'`;
+  await sql`ALTER TABLE trips ALTER COLUMN direction SET NOT NULL`;
 
   const seeded = await sql`SELECT value FROM app_meta WHERE key = 'seeded_v1'`;
   if (seeded.length > 0) return;
@@ -161,12 +197,12 @@ async function bootstrapNeon(): Promise<void> {
   for (const trip of SEED_TRIPS) {
     await sql`
       INSERT INTO trips (
-        id, pickup_hubs, dropoff_hubs, start_date, end_date, trip_length_days,
+        id, direction, pickup_hubs, dropoff_hubs, start_date, end_date, trip_length_days,
         flexibility, transmission, car_class, cross_border, target_usd, max_usd,
         names, party_size, driver_ages, languages, deposit_pref, notes, whatsapp,
         telegram, email, status, is_seed, edit_token, created_at, updated_at
       ) VALUES (
-        ${trip.id}, ${trip.pickupHubs}, ${trip.dropoffHubs}, ${trip.startDate}, ${trip.endDate},
+        ${trip.id}, ${trip.direction}, ${trip.pickupHubs}, ${trip.dropoffHubs}, ${trip.startDate}, ${trip.endDate},
         ${trip.tripLengthDays}, ${trip.flexibility}, ${trip.transmission}, ${trip.carClass},
         ${trip.crossBorder}, ${trip.targetUsd}, ${trip.maxUsd}, ${trip.names}, ${trip.partySize},
         ${trip.driverAges}, ${trip.languages}, ${trip.depositPref}, ${trip.notes}, ${trip.whatsapp},
@@ -228,12 +264,12 @@ export async function insertTrip(trip: TripRecord): Promise<TripRecord> {
   const sql = getSql();
   await sql`
     INSERT INTO trips (
-      id, pickup_hubs, dropoff_hubs, start_date, end_date, trip_length_days,
+      id, direction, pickup_hubs, dropoff_hubs, start_date, end_date, trip_length_days,
       flexibility, transmission, car_class, cross_border, target_usd, max_usd,
       names, party_size, driver_ages, languages, deposit_pref, notes, whatsapp,
       telegram, email, status, is_seed, edit_token, created_at, updated_at
     ) VALUES (
-      ${trip.id}, ${trip.pickupHubs}, ${trip.dropoffHubs}, ${trip.startDate}, ${trip.endDate},
+      ${trip.id}, ${trip.direction}, ${trip.pickupHubs}, ${trip.dropoffHubs}, ${trip.startDate}, ${trip.endDate},
       ${trip.tripLengthDays}, ${trip.flexibility}, ${trip.transmission}, ${trip.carClass},
       ${trip.crossBorder}, ${trip.targetUsd}, ${trip.maxUsd}, ${trip.names}, ${trip.partySize},
       ${trip.driverAges}, ${trip.languages}, ${trip.depositPref}, ${trip.notes}, ${trip.whatsapp},
@@ -260,6 +296,7 @@ export async function updateTrip(
   const sql = getSql();
   await sql`
     UPDATE trips SET
+      direction = ${next.direction},
       pickup_hubs = ${next.pickupHubs},
       dropoff_hubs = ${next.dropoffHubs},
       start_date = ${next.startDate},

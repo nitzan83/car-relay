@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { customHubId, formatHub, HUBS, isCustomHub } from "@/lib/hubs";
+import { customHubId, formatHub, HUBS, isCustomHub, type Hub } from "@/lib/hubs";
 import { useLang } from "./LanguageProvider";
 
 export function HubPicker({
   label,
   value,
   onChange,
+  hubs = HUBS,
 }: {
   label: string;
   value: string[];
   onChange: (next: string[]) => void;
+  hubs?: Hub[];
 }) {
   const { lang, copy } = useLang();
   const [custom, setCustom] = useState("");
@@ -32,7 +34,7 @@ export function HubPicker({
     <fieldset className="space-y-2">
       <legend className="text-sm font-semibold">{label}</legend>
       <div className="flex flex-wrap gap-2">
-        {HUBS.map((hub) => (
+        {hubs.map((hub) => (
           <button
             key={hub.id}
             type="button"

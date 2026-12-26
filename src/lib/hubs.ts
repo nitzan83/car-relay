@@ -1,23 +1,41 @@
-import type { CorridorId, Lang } from "./types";
+import type { CorridorId, Direction, Lang } from "./types";
 
 export type Hub = {
   id: string;
   he: string;
   latin: string;
+  lat: number;
 };
 
+export const DIRECTIONS: Direction[] = ["north_to_south", "south_to_north"];
+
 export const HUBS: Hub[] = [
-  { id: "bariloche", he: "ברילוצ׳ה", latin: "Bariloche" },
-  { id: "el-calafate", he: "אל קלפאטה", latin: "El Calafate" },
-  { id: "puerto-montt", he: "פוארטו מונט", latin: "Puerto Montt" },
-  { id: "balmaceda", he: "בלמסדה", latin: "Balmaceda" },
-  { id: "el-chalten", he: "אל צ׳אלטן", latin: "El Chaltén" },
-  { id: "ushuaia", he: "אושואיה", latin: "Ushuaia" },
-  { id: "punta-arenas", he: "פונטה ארנס", latin: "Punta Arenas" },
-  { id: "puerto-natales", he: "פוארטו נטאלס", latin: "Puerto Natales" },
-  { id: "pucon", he: "פוקון", latin: "Pucón" },
-  { id: "villa-la-angostura", he: "וילה לה אנגוסטורה", latin: "Villa La Angostura" },
-  { id: "coyhaique", he: "קויחאיקה", latin: "Coyhaique" },
+  { id: "bariloche", he: "ברילוצ׳ה", latin: "Bariloche", lat: -41.13 },
+  { id: "el-calafate", he: "אל קלפאטה", latin: "El Calafate", lat: -50.34 },
+  { id: "puerto-montt", he: "פוארטו מונט", latin: "Puerto Montt", lat: -41.47 },
+  { id: "balmaceda", he: "בלמסדה", latin: "Balmaceda", lat: -45.92 },
+  { id: "el-chalten", he: "אל צ׳אלטן", latin: "El Chaltén", lat: -49.33 },
+  { id: "ushuaia", he: "אושואיה", latin: "Ushuaia", lat: -54.8 },
+  { id: "punta-arenas", he: "פונטה ארנס", latin: "Punta Arenas", lat: -53.16 },
+  { id: "puerto-natales", he: "פוארטו נטאלס", latin: "Puerto Natales", lat: -51.73 },
+  { id: "pucon", he: "פוקון", latin: "Pucón", lat: -39.27 },
+  { id: "villa-la-angostura", he: "וילה לה אנגוסטורה", latin: "Villa La Angostura", lat: -40.76 },
+  { id: "coyhaique", he: "קויחאיקה", latin: "Coyhaique", lat: -45.57 },
+];
+
+/** Northern hubs first, then mid-route, then far south. */
+export const HUBS_NORTH_TO_SOUTH: string[] = [
+  "pucon",
+  "villa-la-angostura",
+  "bariloche",
+  "puerto-montt",
+  "coyhaique",
+  "balmaceda",
+  "el-chalten",
+  "el-calafate",
+  "puerto-natales",
+  "punta-arenas",
+  "ushuaia",
 ];
 
 export const CORRIDORS: {
@@ -70,6 +88,33 @@ export function normalizeHubKey(id: string): string {
 
 export function hubById(id: string): Hub | undefined {
   return HUB_BY_ID.get(id);
+}
+
+export function isDirection(value: unknown): value is Direction {
+  return value === "north_to_south" || value === "south_to_north";
+}
+
+export function hubsForDirection(direction: Direction, role: "pickup" | "dropoff"): Hub[] {
+  const northFirst =
+    (direction === "north_to_south" && role === "pickup") ||
+    (direction === "south_to_north" && role === "dropoff");
+  const ids = northFirst ? HUBS_NORTH_TO_SOUTH : [...HUBS_NORTH_TO_SOUTH].reverse();
+  return ids.map((id) => HUB_BY_ID.get(id)).filter((hub): hub is Hub => Boolean(hub));
+}
+
+function averageLatitude(ids: string[]): number | null {
+  const lats = ids
+    .map((id) => hubById(id)?.lat)
+    .filter((lat): lat is number => typeof lat === "number");
+  if (lats.length === 0) return null;
+  return lats.reduce((sum, lat) => sum + lat, 0) / lats.length;
+}
+
+export function inferDirection(pickupHubs: string[], dropoffHubs: string[]): Direction {
+  const pickupLat = averageLatitude(pickupHubs);
+  const dropoffLat = averageLatitude(dropoffHubs);
+  if (pickupLat == null || dropoffLat == null) return "north_to_south";
+  return pickupLat >= dropoffLat ? "north_to_south" : "south_to_north";
 }
 
 export function formatHub(id: string, lang: Lang): string {

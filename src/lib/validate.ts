@@ -1,9 +1,10 @@
 import { isIsoDate, tripLengthDays } from "./dates";
-import { isCustomHub, hubById } from "./hubs";
+import { isCustomHub, hubById, isDirection } from "./hubs";
 import { isPlausiblePhone } from "./whatsapp";
 import type {
   CarClass,
   DepositPref,
+  Direction,
   Flexibility,
   Transmission,
   TripInput,
@@ -47,6 +48,7 @@ function validHub(id: string): boolean {
 export function parseTripInput(body: unknown): { ok: true; data: TripInput } | { ok: false; error: string } {
   if (!body || typeof body !== "object") return { ok: false, error: "Invalid body" };
   const raw = body as Record<string, unknown>;
+  const direction = isDirection(raw.direction) ? (raw.direction as Direction) : null;
   const pickupHubs = asStringArray(raw.pickupHubs, 6, 80).filter(validHub);
   const dropoffHubs = asStringArray(raw.dropoffHubs, 6, 80).filter(validHub);
   const startDate = asString(raw.startDate, 10);
@@ -66,6 +68,9 @@ export function parseTripInput(body: unknown): { ok: true; data: TripInput } | {
   const whatsapp = asString(raw.whatsapp, 32);
   const languages = asStringArray(raw.languages, 8, 24);
 
+  if (!direction) {
+    return { ok: false, error: "Trip direction is required" };
+  }
   if (pickupHubs.length === 0 || dropoffHubs.length === 0) {
     return { ok: false, error: "Pickup and drop-off hubs are required" };
   }
@@ -93,6 +98,7 @@ export function parseTripInput(body: unknown): { ok: true; data: TripInput } | {
   return {
     ok: true,
     data: {
+      direction,
       pickupHubs,
       dropoffHubs,
       startDate,
@@ -131,6 +137,7 @@ export function parsePatch(body: unknown): {
   if (raw.status !== undefined && !status) return { ok: false, error: "Invalid status" };
 
   const keys = [
+    "direction",
     "pickupHubs",
     "dropoffHubs",
     "startDate",
