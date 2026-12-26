@@ -11,6 +11,7 @@ import {
 
 const trip: PublicTrip = {
   id: "t1",
+  direction: "north_to_south",
   pickupHubs: ["bariloche"],
   dropoffHubs: ["el-calafate"],
   startDate: "2027-01-10",

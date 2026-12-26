@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatDisplayDate } from "@/lib/dates";
-import { flexibilityLabel } from "@/lib/i18n";
+import { directionLabel, flexibilityLabel } from "@/lib/i18n";
 import { formatHubList } from "@/lib/hubs";
 import { findMatchesForTrip } from "@/lib/matching";
 import type { PublicTrip } from "@/lib/types";
@@ -37,6 +37,11 @@ export function TripCard({ trip, allTrips }: { trip: PublicTrip; allTrips: Publi
           <div className="mt-1 text-sm text-[#16302B]/75">
             {formatDisplayDate(trip.startDate, lang)} – {formatDisplayDate(trip.endDate, lang)} ·{" "}
             {trip.tripLengthDays} {copy.days}
+          </div>
+          <div className="mt-2">
+            <span className="rounded-full bg-[#D96B27]/10 px-2 py-0.5 text-[11px] font-semibold text-[#D96B27]">
+              {directionLabel(lang, trip.direction)}
+            </span>
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">

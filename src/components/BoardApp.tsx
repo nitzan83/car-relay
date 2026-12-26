@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CORRIDORS, formatHub, HUBS, tripTouchesCorridor } from "@/lib/hubs";
 import { findActiveRelays } from "@/lib/matching";
-import type { CarClass, CorridorId, PublicTrip, Transmission } from "@/lib/types";
+import type { CarClass, CorridorId, Direction, PublicTrip, Transmission } from "@/lib/types";
 import { HandoffChecklist } from "./HandoffChecklist";
 import { useLang } from "./LanguageProvider";
 import { RelayTimeline } from "./RelayTimeline";
@@ -18,6 +18,7 @@ export function BoardApp() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [corridor, setCorridor] = useState<CorridorId>("all");
+  const [direction, setDirection] = useState<Direction | "all">("all");
   const [hub, setHub] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -67,6 +68,7 @@ export function BoardApp() {
       if (!showSamples && trip.isSeed) return false;
       if (trip.status !== "open") return false;
       if (!tripTouchesCorridor(trip.pickupHubs, trip.dropoffHubs, corridor)) return false;
+      if (direction !== "all" && trip.direction !== direction) return false;
       if (hub && ![...trip.pickupHubs, ...trip.dropoffHubs].includes(hub)) return false;
       if (dateFrom && trip.endDate < dateFrom) return false;
       if (dateTo && trip.startDate > dateTo) return false;
@@ -77,7 +79,7 @@ export function BoardApp() {
       if (maxBudget && trip.maxUsd != null && trip.maxUsd > Number(maxBudget)) return false;
       return true;
     });
-  }, [trips, showSamples, corridor, hub, dateFrom, dateTo, transmission, carClass, maxBudget]);
+  }, [trips, showSamples, corridor, direction, hub, dateFrom, dateTo, transmission, carClass, maxBudget]);
 
   const relays = useMemo(() => findActiveRelays(visible), [visible]);
 
@@ -124,6 +126,24 @@ export function BoardApp() {
                 className={`chip shrink-0 ${corridor === item.id ? "chip-on" : ""}`}
               >
                 {lang === "he" ? item.he : item.en}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {(
+              [
+                ["all", copy.directionAll],
+                ["north_to_south", copy.directionNorthToSouth],
+                ["south_to_north", copy.directionSouthToNorth],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setDirection(id)}
+                className={`chip shrink-0 ${direction === id ? "chip-on" : ""}`}
+              >
+                {label}
               </button>
             ))}
           </div>

@@ -1,5 +1,7 @@
 export type Lang = "he" | "en";
 
+export type Direction = "north_to_south" | "south_to_north";
+
 export type TripStatus = "open" | "matched" | "closed";
 
 export type Flexibility = "exact" | "flex12" | "flex35" | "open";
@@ -12,6 +14,7 @@ export type DepositPref = "split" | "one_pays" | "discuss";
 
 export type TripRecord = {
   id: string;
+  direction: Direction;
   pickupHubs: string[];
   dropoffHubs: string[];
   startDate: string;
@@ -42,6 +45,7 @@ export type TripRecord = {
 export type PublicTrip = Omit<TripRecord, "editToken">;
 
 export type TripInput = {
+  direction: Direction;
   pickupHubs: string[];
   dropoffHubs: string[];
   startDate: string;
