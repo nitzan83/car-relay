@@ -92,15 +92,18 @@ export function BoardApp() {
   }
 
   return (
-    <div className="min-w-0 space-y-4 overflow-x-hidden">
-      <section className="space-y-1">
-        <h1 className="text-2xl font-bold leading-tight">{copy.tagline}</h1>
+    <div className="home-road-lane min-w-0 space-y-4 overflow-x-hidden">
+      <section className="space-y-1" data-road-section="hero">
+        <h1 className="text-2xl font-bold leading-tight">
+          {copy.tagline}
+          <span data-road-anchor="start" className="road-pin ms-3" aria-hidden="true" />
+        </h1>
         <p className="text-sm leading-6 text-[#16302B]/80">{copy.valueProp}</p>
       </section>
 
       <RouteExplainer />
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 overflow-x-auto pb-1" data-road-section="tabs">
         {(
           [
             ["board", copy.board],
@@ -120,7 +123,7 @@ export function BoardApp() {
       </div>
 
       {tab !== "checklist" ? (
-        <section className="card space-y-3 p-3">
+        <section className="card space-y-3 p-3" data-road-section="filters">
           <div className="text-sm font-semibold">{copy.filters}</div>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {CORRIDORS.map((item) => (
@@ -251,7 +254,7 @@ export function BoardApp() {
       {error ? <p className="text-sm text-red-700">{copy.dbError}</p> : null}
 
       {tab === "board" && !loading ? (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2" data-road-section="board">
           {visible.length === 0 ? <p className="text-sm">{copy.noTrips}</p> : null}
           {visible.map((trip) => (
             <TripCard key={trip.id} trip={trip} allTrips={visible} />
@@ -260,7 +263,7 @@ export function BoardApp() {
       ) : null}
 
       {tab === "relays" && !loading ? (
-        <div className="space-y-3">
+        <div className="space-y-3" data-road-section="relays">
           {relays.length === 0 ? <p className="text-sm">{copy.noRelays}</p> : null}
           {relays.map((match) => (
             <RelayTimeline key={`${match.tripA.id}-${match.tripB.id}`} match={match} />
