@@ -1,4 +1,4 @@
-import { formatHubShort } from "./hubs";
+import { formatHubListDisplay, formatHubShort } from "./hubs";
 import type { Lang, PublicTrip } from "./types";
 
 export function digitsOnly(phone: string): string {
@@ -38,12 +38,12 @@ export function mailtoUrl(email: string, subject: string, body: string): string 
 }
 
 export function tripInquiryMessage(trip: PublicTrip, lang: Lang): string {
-  const from = trip.pickupHubs.map((id) => formatHubShort(id, lang)).join(" / ");
-  const to = trip.dropoffHubs.map((id) => formatHubShort(id, lang)).join(" / ");
+  const from = formatHubListDisplay(trip.pickupHubs, lang, true);
+  const to = formatHubListDisplay(trip.dropoffHubs, lang, true);
   if (lang === "he") {
-    return `היי ${trip.names}, ראיתי את הנסיעה שלכם ב-Car Relay: ${from} ← ${to} (${trip.startDate}–${trip.endDate}). יש לי כיוון הפוך ואשמח לתאם מסירה באמצע הדרך.`;
+    return `היי ${trip.names}, ראיתי את הנסיעה שלכם בחצי-חצי: ${from} ← ${to} (${trip.startDate}–${trip.endDate}). יש לי כיוון הפוך ואשמח לתאם מסירה באמצע הדרך.`;
   }
-  return `Hi ${trip.names}, I saw your Car Relay trip: ${from} → ${to} (${trip.startDate}–${trip.endDate}). I am heading the opposite way and would like to coordinate a mid-route handoff.`;
+  return `Hi ${trip.names}, I saw your trip on Hatzi-Hatzi: ${from} → ${to} (${trip.startDate}–${trip.endDate}). I am heading the opposite way and would like to coordinate a mid-route handoff.`;
 }
 
 export function relayWhatsAppMessage(
@@ -53,13 +53,13 @@ export function relayWhatsAppMessage(
   lang: Lang,
 ): string {
   const city = handoffHubs.map((id) => formatHubShort(id, lang)).join(" / ");
-  const aFrom = tripA.pickupHubs.map((id) => formatHubShort(id, lang)).join(" / ");
-  const aTo = tripA.dropoffHubs.map((id) => formatHubShort(id, lang)).join(" / ");
-  const bFrom = tripB.pickupHubs.map((id) => formatHubShort(id, lang)).join(" / ");
-  const bTo = tripB.dropoffHubs.map((id) => formatHubShort(id, lang)).join(" / ");
+  const aFrom = formatHubListDisplay(tripA.pickupHubs, lang, true);
+  const aTo = formatHubListDisplay(tripA.dropoffHubs, lang, true);
+  const bFrom = formatHubListDisplay(tripB.pickupHubs, lang, true);
+  const bTo = formatHubListDisplay(tripB.dropoffHubs, lang, true);
   if (lang === "he") {
     return [
-      `היי, מצאנו התאמת Car Relay לפטגוניה.`,
+      `היי, מצאנו התאמת חצי-חצי לפטגוניה.`,
       `מקטע 1: ${tripA.names} · ${aFrom} ← ${aTo} · ${tripA.startDate}–${tripA.endDate}`,
       `מסירה ב${city} בסביבות ${tripA.endDate} / ${tripB.startDate}`,
       `מקטע 2: ${tripB.names} · ${bFrom} ← ${bTo} · ${tripB.startDate}–${tripB.endDate}`,
@@ -67,7 +67,7 @@ export function relayWhatsAppMessage(
     ].join("\n");
   }
   return [
-    `Hi, we found a Car Relay match in Patagonia.`,
+    `Hi, we found a Hatzi-Hatzi match in Patagonia.`,
     `Leg 1: ${tripA.names} · ${aFrom} → ${aTo} · ${tripA.startDate}–${tripA.endDate}`,
     `Handoff at ${city} around ${tripA.endDate} / ${tripB.startDate}`,
     `Leg 2: ${tripB.names} · ${bFrom} → ${bTo} · ${tripB.startDate}–${tripB.endDate}`,

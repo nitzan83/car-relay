@@ -8,13 +8,20 @@ export type Flexibility = "exact" | "flex12" | "flex35" | "open";
 
 export type Transmission = "automatic" | "manual" | "any";
 
-export type CarClass = "4x4" | "suv" | "any";
+export type CarClass = "4x4" | "suv" | "seven_seater" | "campervan" | "any";
 
 export type DepositPref = "split" | "one_pays" | "discuss";
+
+export type CountryScope = "both" | "chile_only" | "argentina_only";
+
+export type InsurancePreference = "full" | "gravel_windshield" | "basic_card" | "flexible";
+
+export type HubCountry = "chile" | "argentina";
 
 export type TripRecord = {
   id: string;
   direction: Direction;
+  countryScope: CountryScope;
   pickupHubs: string[];
   dropoffHubs: string[];
   startDate: string;
@@ -31,6 +38,7 @@ export type TripRecord = {
   driverAges: string;
   languages: string[];
   depositPref: DepositPref;
+  insurancePreference: InsurancePreference;
   notes: string;
   whatsapp: string;
   telegram: string | null;
@@ -46,6 +54,7 @@ export type PublicTrip = Omit<TripRecord, "editToken">;
 
 export type TripInput = {
   direction: Direction;
+  countryScope: CountryScope;
   pickupHubs: string[];
   dropoffHubs: string[];
   startDate: string;
@@ -62,6 +71,7 @@ export type TripInput = {
   driverAges: string;
   languages: string[];
   depositPref: DepositPref;
+  insurancePreference: InsurancePreference;
   notes: string;
   whatsapp: string;
   telegram: string | null;

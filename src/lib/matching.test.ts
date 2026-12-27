@@ -6,6 +6,7 @@ import type { PublicTrip } from "./types";
 function trip(overrides: Partial<PublicTrip> & Pick<PublicTrip, "id">): PublicTrip {
   return {
     direction: "north_to_south",
+    countryScope: "both",
     pickupHubs: ["bariloche"],
     dropoffHubs: ["el-calafate"],
     startDate: "2027-01-10",
@@ -22,6 +23,7 @@ function trip(overrides: Partial<PublicTrip> & Pick<PublicTrip, "id">): PublicTr
     driverAges: "30",
     languages: ["עברית"],
     depositPref: "split",
+    insurancePreference: "flexible",
     notes: "",
     whatsapp: "972501110001",
     telegram: null,
@@ -170,6 +172,85 @@ describe("matching engine", () => {
     for (const relay of relays) {
       expect(relay.tripA.direction).not.toBe(relay.tripB.direction);
     }
+  });
+
+  it("does not pair Chile-only trips with Argentina-only trips", () => {
+    const chile = trip({
+      id: "chile",
+      countryScope: "chile_only",
+      pickupHubs: ["puerto-montt"],
+      dropoffHubs: ["balmaceda"],
+      crossBorder: false,
+    });
+    const argentina = trip({
+      id: "argentina",
+      direction: "south_to_north",
+      countryScope: "argentina_only",
+      pickupHubs: ["balmaceda"],
+      dropoffHubs: ["puerto-montt"],
+      startDate: "2027-01-20",
+      endDate: "2027-01-30",
+      crossBorder: false,
+    });
+    expect(evaluateRelay(chile, argentina)).toBeNull();
+  });
+
+  it("lets a both-country trip match Chile-only or Argentina-only when hubs overlap", () => {
+    const both = trip({
+      id: "both",
+      countryScope: "both",
+      pickupHubs: ["puerto-montt"],
+      dropoffHubs: ["balmaceda"],
+    });
+    const chile = trip({
+      id: "chile",
+      direction: "south_to_north",
+      countryScope: "chile_only",
+      pickupHubs: ["balmaceda"],
+      dropoffHubs: ["puerto-montt"],
+      startDate: "2027-01-20",
+      endDate: "2027-01-30",
+      crossBorder: false,
+    });
+    expect(evaluateRelay(both, chile)).not.toBeNull();
+  });
+
+  it("treats matching car classes as compatible and any as a wildcard", () => {
+    const seven = trip({ id: "seven", carClass: "seven_seater" });
+    const sevenMatch = trip({
+      id: "seven-b",
+      direction: "south_to_north",
+      pickupHubs: ["el-calafate"],
+      dropoffHubs: ["bariloche"],
+      startDate: "2027-01-20",
+      endDate: "2027-01-30",
+      carClass: "seven_seater",
+    });
+    const camper = trip({
+      id: "camper",
+      direction: "south_to_north",
+      pickupHubs: ["el-calafate"],
+      dropoffHubs: ["bariloche"],
+      startDate: "2027-01-20",
+      endDate: "2027-01-30",
+      carClass: "campervan",
+    });
+    const anyCar = trip({
+      id: "any-car",
+      direction: "south_to_north",
+      pickupHubs: ["el-calafate"],
+      dropoffHubs: ["bariloche"],
+      startDate: "2027-01-20",
+      endDate: "2027-01-30",
+      carClass: "any",
+    });
+    const exact = evaluateRelay(seven, sevenMatch)!;
+    const clash = evaluateRelay(seven, camper)!;
+    const wildcard = evaluateRelay(seven, anyCar)!;
+    expect(exact.breakdown.classCompatible).toBe(true);
+    expect(clash.breakdown.classCompatible).toBe(false);
+    expect(wildcard.breakdown.classCompatible).toBe(true);
+    expect(clash.score).toBeLessThan(exact.score);
   });
 
   it("never includes edit tokens on public match payloads", () => {

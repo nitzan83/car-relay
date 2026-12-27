@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { CORRIDORS, formatHub, HUBS, tripTouchesCorridor } from "@/lib/hubs";
 import { findActiveRelays } from "@/lib/matching";
-import type { CarClass, CorridorId, Direction, PublicTrip, Transmission } from "@/lib/types";
+import type { CarClass, CorridorId, CountryScope, Direction, PublicTrip, Transmission } from "@/lib/types";
 import { HandoffChecklist } from "./HandoffChecklist";
 import { useLang } from "./LanguageProvider";
 import { RelayTimeline } from "./RelayTimeline";
+import { RouteExplainer } from "./RouteExplainer";
 import { TripCard } from "./TripCard";
 
 type Tab = "board" | "relays" | "checklist";
@@ -19,6 +20,7 @@ export function BoardApp() {
   const [error, setError] = useState("");
   const [corridor, setCorridor] = useState<CorridorId>("all");
   const [direction, setDirection] = useState<Direction | "all">("all");
+  const [countryScope, setCountryScope] = useState<CountryScope | "all">("all");
   const [hub, setHub] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -69,6 +71,7 @@ export function BoardApp() {
       if (trip.status !== "open") return false;
       if (!tripTouchesCorridor(trip.pickupHubs, trip.dropoffHubs, corridor)) return false;
       if (direction !== "all" && trip.direction !== direction) return false;
+      if (countryScope !== "all" && trip.countryScope !== countryScope) return false;
       if (hub && ![...trip.pickupHubs, ...trip.dropoffHubs].includes(hub)) return false;
       if (dateFrom && trip.endDate < dateFrom) return false;
       if (dateTo && trip.startDate > dateTo) return false;
@@ -79,7 +82,7 @@ export function BoardApp() {
       if (maxBudget && trip.maxUsd != null && trip.maxUsd > Number(maxBudget)) return false;
       return true;
     });
-  }, [trips, showSamples, corridor, direction, hub, dateFrom, dateTo, transmission, carClass, maxBudget]);
+  }, [trips, showSamples, corridor, direction, countryScope, hub, dateFrom, dateTo, transmission, carClass, maxBudget]);
 
   const relays = useMemo(() => findActiveRelays(visible), [visible]);
 
@@ -89,11 +92,13 @@ export function BoardApp() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 overflow-x-hidden">
       <section className="space-y-1">
         <h1 className="text-2xl font-bold leading-tight">{copy.tagline}</h1>
         <p className="text-sm leading-6 text-[#16302B]/80">{copy.valueProp}</p>
       </section>
+
+      <RouteExplainer />
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         {(
@@ -147,6 +152,25 @@ export function BoardApp() {
               </button>
             ))}
           </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {(
+              [
+                ["all", copy.countryAll],
+                ["chile_only", copy.countryChileOnly],
+                ["argentina_only", copy.countryArgentinaOnly],
+                ["both", copy.countryBoth],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setCountryScope(id)}
+                className={`chip shrink-0 ${countryScope === id ? "chip-on" : ""}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             <select
               value={hub}
@@ -177,6 +201,8 @@ export function BoardApp() {
               <option value="all">{copy.carClass}: {copy.any}</option>
               <option value="4x4">{copy.class4x4}</option>
               <option value="suv">{copy.classSuv}</option>
+              <option value="seven_seater">{copy.classSevenSeater}</option>
+              <option value="campervan">{copy.classCampervan}</option>
             </select>
             <input
               type="number"

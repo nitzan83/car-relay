@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { endDateFromLength, tripLengthDays } from "@/lib/dates";
-import { hubsForDirection } from "@/lib/hubs";
+import { filterHubsForScope, hubsForDirection } from "@/lib/hubs";
 import { LANGUAGE_CHIPS } from "@/lib/i18n";
 import type {
   CarClass,
-  DepositPref,
+  CountryScope,
   Direction,
   Flexibility,
+  InsurancePreference,
   PublicTrip,
   Transmission,
   TripInput,
@@ -20,6 +21,7 @@ type TripFormState = Omit<TripInput, "direction"> & { direction: Direction | nul
 
 const empty: TripFormState = {
   direction: null,
+  countryScope: "both",
   pickupHubs: [],
   dropoffHubs: [],
   startDate: "2027-01-15",
@@ -35,16 +37,18 @@ const empty: TripFormState = {
   partySize: 2,
   driverAges: "",
   languages: ["עברית"],
-  depositPref: "split",
+  depositPref: "discuss",
+  insurancePreference: "flexible",
   notes: "",
   whatsapp: "",
-  telegram: "",
-  email: "",
+  telegram: null,
+  email: null,
 };
 
 export function tripToInput(trip: PublicTrip): TripInput {
   return {
     direction: trip.direction,
+    countryScope: trip.countryScope ?? "both",
     pickupHubs: trip.pickupHubs,
     dropoffHubs: trip.dropoffHubs,
     startDate: trip.startDate,
@@ -53,7 +57,7 @@ export function tripToInput(trip: PublicTrip): TripInput {
     flexibility: trip.flexibility,
     transmission: trip.transmission,
     carClass: trip.carClass,
-    crossBorder: trip.crossBorder,
+    crossBorder: trip.countryScope === "both" ? trip.crossBorder : false,
     targetUsd: trip.targetUsd,
     maxUsd: trip.maxUsd,
     names: trip.names,
@@ -61,10 +65,11 @@ export function tripToInput(trip: PublicTrip): TripInput {
     driverAges: trip.driverAges,
     languages: trip.languages,
     depositPref: trip.depositPref,
+    insurancePreference: trip.insurancePreference ?? "flexible",
     notes: trip.notes,
     whatsapp: trip.whatsapp,
-    telegram: trip.telegram,
-    email: trip.email,
+    telegram: null,
+    email: null,
   };
 }
 
@@ -106,6 +111,16 @@ export function TripForm({
     setError("");
   }
 
+  function selectCountryScope(countryScope: CountryScope) {
+    setForm((current) => ({
+      ...current,
+      countryScope,
+      pickupHubs: filterHubsForScope(current.pickupHubs, countryScope),
+      dropoffHubs: filterHubsForScope(current.dropoffHubs, countryScope),
+      crossBorder: countryScope === "both" ? current.crossBorder : false,
+    }));
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!form.direction) {
@@ -119,8 +134,9 @@ export function TripForm({
         ...form,
         direction: form.direction,
         tripLengthDays: length,
-        telegram: form.telegram || null,
-        email: form.email || null,
+        crossBorder: form.countryScope === "both" ? form.crossBorder : false,
+        telegram: null,
+        email: null,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "error");
@@ -130,7 +146,7 @@ export function TripForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card space-y-4 p-4">
+    <form onSubmit={handleSubmit} className="card min-w-0 space-y-4 overflow-x-hidden p-4">
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">{copy.directionLabel}</legend>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -165,16 +181,51 @@ export function TripForm({
 
       {form.direction ? (
         <>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">{copy.countryLabel}</legend>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["chile_only", copy.countryChileOnly],
+                  ["argentina_only", copy.countryArgentinaOnly],
+                  ["both", copy.countryBoth],
+                ] as const
+              ).map(([id, label]) => {
+                const selected = form.countryScope === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => selectCountryScope(id)}
+                    className={`chip inline-flex max-w-full items-center gap-1.5 ${selected ? "chip-on" : ""}`}
+                  >
+                    <span>{label}</span>
+                    {id === "chile_only" ? (
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          selected ? "bg-white/20 text-white" : "bg-[#1E7F5C]/12 text-[#1E7F5C]"
+                        }`}
+                      >
+                        {copy.cheaper}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs leading-5 text-[#16302B]/75">{copy.chileCheaperTip}</p>
+          </fieldset>
           <HubPicker
             label={copy.pickup}
             value={form.pickupHubs}
-            hubs={hubsForDirection(form.direction, "pickup")}
+            hubs={hubsForDirection(form.direction, "pickup", form.countryScope)}
             onChange={(pickupHubs) => patch({ pickupHubs })}
           />
           <HubPicker
             label={copy.dropoff}
             value={form.dropoffHubs}
-            hubs={hubsForDirection(form.direction, "dropoff")}
+            hubs={hubsForDirection(form.direction, "dropoff", form.countryScope)}
             onChange={(dropoffHubs) => patch({ dropoffHubs })}
           />
         </>
@@ -255,19 +306,25 @@ export function TripForm({
         options={[
           ["4x4", copy.class4x4],
           ["suv", copy.classSuv],
+          ["seven_seater", copy.classSevenSeater],
+          ["campervan", copy.classCampervan],
           ["any", copy.classAny],
         ]}
       />
 
-      <label className="flex items-center gap-2 text-sm font-semibold">
-        <input
-          type="checkbox"
-          checked={form.crossBorder}
-          onChange={(event) => patch({ crossBorder: event.target.checked })}
-          className="size-4 accent-[#1E7F5C]"
-        />
-        {copy.crossBorder}
-      </label>
+      {form.countryScope === "both" ? (
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            checked={form.crossBorder}
+            onChange={(event) => patch({ crossBorder: event.target.checked })}
+            className="size-4 accent-[#1E7F5C]"
+          />
+          {copy.crossBorder}
+        </label>
+      ) : (
+        <p className="text-sm leading-6 text-[#16302B]/75">{copy.noCrossBorderNeeded}</p>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <label className="text-sm font-semibold">
@@ -351,13 +408,14 @@ export function TripForm({
       </fieldset>
 
       <ChipRow
-        label={copy.deposit}
-        value={form.depositPref}
-        onChange={(depositPref) => patch({ depositPref })}
+        label={copy.insurance}
+        value={form.insurancePreference}
+        onChange={(insurancePreference) => patch({ insurancePreference })}
         options={[
-          ["split", copy.depositSplit],
-          ["one_pays", copy.depositOne],
-          ["discuss", copy.depositDiscuss],
+          ["full", copy.insuranceFull],
+          ["gravel_windshield", copy.insuranceGravel],
+          ["basic_card", copy.insuranceBasic],
+          ["flexible", copy.insuranceFlexible],
         ]}
       />
 
@@ -372,25 +430,6 @@ export function TripForm({
           className="mt-1 w-full rounded-xl border border-[#16302B]/15 bg-white px-3 py-2 font-normal"
         />
       </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-sm font-semibold">
-          {copy.telegram}
-          <input
-            value={form.telegram ?? ""}
-            onChange={(event) => patch({ telegram: event.target.value })}
-            className="mt-1 w-full rounded-xl border border-[#16302B]/15 bg-white px-3 py-2 font-normal"
-          />
-        </label>
-        <label className="text-sm font-semibold">
-          {copy.email}
-          <input
-            type="email"
-            value={form.email ?? ""}
-            onChange={(event) => patch({ email: event.target.value })}
-            className="mt-1 w-full rounded-xl border border-[#16302B]/15 bg-white px-3 py-2 font-normal"
-          />
-        </label>
-      </div>
       <label className="block text-sm font-semibold">
         {copy.notes}
         <textarea
@@ -413,7 +452,7 @@ export function TripForm({
   );
 }
 
-function ChipRow<T extends Flexibility | Transmission | CarClass | DepositPref>({
+function ChipRow<T extends Flexibility | Transmission | CarClass | InsurancePreference>({
   label,
   value,
   onChange,

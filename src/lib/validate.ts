@@ -1,11 +1,20 @@
 import { isIsoDate, tripLengthDays } from "./dates";
-import { isCustomHub, hubById, isDirection } from "./hubs";
+import {
+  filterHubsForScope,
+  hubAllowedInScope,
+  isCountryScope,
+  isCustomHub,
+  hubById,
+  isDirection,
+} from "./hubs";
 import { isPlausiblePhone } from "./whatsapp";
 import type {
   CarClass,
+  CountryScope,
   DepositPref,
   Direction,
   Flexibility,
+  InsurancePreference,
   Transmission,
   TripInput,
   TripStatus,
@@ -13,9 +22,11 @@ import type {
 
 const FLEX: Flexibility[] = ["exact", "flex12", "flex35", "open"];
 const TRANS: Transmission[] = ["automatic", "manual", "any"];
-const CLASS: CarClass[] = ["4x4", "suv", "any"];
+const CLASS: CarClass[] = ["4x4", "suv", "seven_seater", "campervan", "any"];
 const DEPOSIT: DepositPref[] = ["split", "one_pays", "discuss"];
+const INSURANCE: InsurancePreference[] = ["full", "gravel_windshield", "basic_card", "flexible"];
 const STATUS: TripStatus[] = ["open", "matched", "closed"];
+const MAX_HUBS = 16;
 
 function asString(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
@@ -49,8 +60,15 @@ export function parseTripInput(body: unknown): { ok: true; data: TripInput } | {
   if (!body || typeof body !== "object") return { ok: false, error: "Invalid body" };
   const raw = body as Record<string, unknown>;
   const direction = isDirection(raw.direction) ? (raw.direction as Direction) : null;
-  const pickupHubs = asStringArray(raw.pickupHubs, 6, 80).filter(validHub);
-  const dropoffHubs = asStringArray(raw.dropoffHubs, 6, 80).filter(validHub);
+  const countryScope: CountryScope = isCountryScope(raw.countryScope) ? raw.countryScope : "both";
+  const pickupHubs = filterHubsForScope(
+    asStringArray(raw.pickupHubs, MAX_HUBS, 80).filter(validHub),
+    countryScope,
+  );
+  const dropoffHubs = filterHubsForScope(
+    asStringArray(raw.dropoffHubs, MAX_HUBS, 80).filter(validHub),
+    countryScope,
+  );
   const startDate = asString(raw.startDate, 10);
   const endDate = asString(raw.endDate, 10);
   const flexibility = FLEX.includes(raw.flexibility as Flexibility)
@@ -63,6 +81,9 @@ export function parseTripInput(body: unknown): { ok: true; data: TripInput } | {
   const depositPref = DEPOSIT.includes(raw.depositPref as DepositPref)
     ? (raw.depositPref as DepositPref)
     : "discuss";
+  const insurancePreference = INSURANCE.includes(raw.insurancePreference as InsurancePreference)
+    ? (raw.insurancePreference as InsurancePreference)
+    : "flexible";
   const names = asString(raw.names, 80);
   const partySize = asInt(raw.partySize) ?? 0;
   const whatsapp = asString(raw.whatsapp, 32);
@@ -71,8 +92,19 @@ export function parseTripInput(body: unknown): { ok: true; data: TripInput } | {
   if (!direction) {
     return { ok: false, error: "Trip direction is required" };
   }
+  if (raw.countryScope !== undefined && !isCountryScope(raw.countryScope)) {
+    return { ok: false, error: "Invalid country scope" };
+  }
+  if (raw.insurancePreference !== undefined && !INSURANCE.includes(raw.insurancePreference as InsurancePreference)) {
+    return { ok: false, error: "Invalid insurance preference" };
+  }
   if (pickupHubs.length === 0 || dropoffHubs.length === 0) {
     return { ok: false, error: "Pickup and drop-off hubs are required" };
+  }
+  if (
+    [...pickupHubs, ...dropoffHubs].some((id) => !hubAllowedInScope(id, countryScope))
+  ) {
+    return { ok: false, error: "Hubs must match the selected country scope" };
   }
   if (!isIsoDate(startDate) || !isIsoDate(endDate) || endDate < startDate) {
     return { ok: false, error: "Valid start and end dates are required" };
@@ -94,11 +126,13 @@ export function parseTripInput(body: unknown): { ok: true; data: TripInput } | {
 
   const telegram = asString(raw.telegram, 32) || null;
   const email = asString(raw.email, 120) || null;
+  const crossBorder = countryScope === "both" ? Boolean(raw.crossBorder) : false;
 
   return {
     ok: true,
     data: {
       direction,
+      countryScope,
       pickupHubs,
       dropoffHubs,
       startDate,
@@ -107,7 +141,7 @@ export function parseTripInput(body: unknown): { ok: true; data: TripInput } | {
       flexibility,
       transmission,
       carClass,
-      crossBorder: Boolean(raw.crossBorder),
+      crossBorder,
       targetUsd: asInt(raw.targetUsd),
       maxUsd: asInt(raw.maxUsd),
       names,
@@ -115,6 +149,7 @@ export function parseTripInput(body: unknown): { ok: true; data: TripInput } | {
       driverAges: asString(raw.driverAges, 40),
       languages: languages.length ? languages : ["עברית"],
       depositPref,
+      insurancePreference,
       notes: asString(raw.notes, 800),
       whatsapp,
       telegram,
@@ -138,6 +173,7 @@ export function parsePatch(body: unknown): {
 
   const keys = [
     "direction",
+    "countryScope",
     "pickupHubs",
     "dropoffHubs",
     "startDate",
@@ -145,6 +181,7 @@ export function parsePatch(body: unknown): {
     "flexibility",
     "transmission",
     "carClass",
+    "insurancePreference",
     "names",
     "partySize",
     "whatsapp",

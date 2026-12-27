@@ -1,14 +1,31 @@
-import type { Direction, Flexibility, Lang } from "./types";
+import type {
+  CarClass,
+  CountryScope,
+  Direction,
+  Flexibility,
+  InsurancePreference,
+  Lang,
+} from "./types";
 
 export const LANG_STORAGE_KEY = "car-relay-lang";
 export const LANG_COOKIE = "car-relay-lang";
 
 export const copy = {
   he: {
-    appName: "Car Relay",
-    tagline: "השכרת רכב הלוך-חזור בשותפות",
+    appName: "חצי-חצי",
+    tagline: "השכרת רכב הלוך-חזור בשותפות — בלי דמי החזרה",
     valueProp:
       "מוצאים קבוצה בכיוון ההפוך, מוסרים את הרכב באמצע הדרך, וחוסכים $1,000–$2,500+ על דמי החזרה בכיוון אחד.",
+    explainerTitle: "קרטרה אוסטרל ופטגוניה ברכב — למה עדיף החלפה באמצע הדרך?",
+    explainerProblemLabel: "הבעיה:",
+    explainerProblem:
+      "השכרת רכב בכיוון אחד בקרטרה אוסטרל או בפטגוניה (למשל פוארטו מונט ← בלמסדה / אל קלפאטה) מגיעה לרוב עם דמי החזרה של $1,000–$2,500+, ולפעמים אין בכלל זמינות לכיוון אחד.",
+    explainerSolutionLabel: "הפתרון:",
+    explainerSolution:
+      "שתי קבוצות שנוסעות בכיוונים הפוכים מתחלקות בהשכרת הלוך-חזור אחת — קבוצה אחת שוכרת ומעבירה את המפתח בדרום, והשנייה מחזירה את הרכב לצפון. חוסכים את דמי ההחזרה ולא נוסעים פעמיים את אותו כביש.",
+    explainerChileLabel: "טיפ צ׳ילה:",
+    explainerChile:
+      "השכרת רכב בצ׳ילה לרוב זולה משמעותית מארגנטינה, ומסלול בתוך צ׳ילה בלבד גם חוסך תשלום והמתנה לאישור מעבר גבול.",
     langToggle: "עברית / EN",
     postTrip: "פרסום נסיעה",
     board: "לוח נסיעות",
@@ -31,9 +48,15 @@ export const copy = {
     any: "הכל",
     class4x4: "4x4 / טנדר",
     classSuv: "SUV / גחון גבוה",
+    classSevenSeater: "רכב ל-7 מקומות",
+    classCampervan: "קרוואן / קמפר לשינה",
     classAny: "כל רכב",
     pickup: "איסוף",
     dropoff: "מסירה / החזרה",
+    allHubs: "הכל",
+    allDestinations: "כל היעדים",
+    allDestinationsChile: "כל היעדים בצ׳ילה",
+    allDestinationsArgentina: "כל היעדים בארגנטינה",
     directionLabel: "כיוון הנסיעה (חובה)",
     directionNorthToSouth: "צפון לדרום",
     directionSouthToNorth: "דרום לצפון",
@@ -45,6 +68,14 @@ export const copy = {
     chooseDirectionFirst:
       "בחרו קודם כיוון נסיעה (צפון לדרום או דרום לצפון) כדי לבחור נקודות איסוף והחזרה",
     directionRequired: "חובה לבחור כיוון נסיעה: צפון לדרום או דרום לצפון",
+    countryLabel: "מדינה",
+    countryAll: "כל המדינות",
+    countryChileOnly: "רק צ׳ילה",
+    countryArgentinaOnly: "רק ארגנטינה",
+    countryBoth: "ארגנטינה וצ׳ילה",
+    cheaper: "זול יותר",
+    chileCheaperTip: "טיפ: השכרת רכב בצ׳ילה לרוב זולה משמעותית מארגנטינה (וגם חוסכת אישור מעבר גבול).",
+    noCrossBorderNeeded: "אין צורך באישור מעבר גבול בנסיעה במדינה אחת.",
     dates: "תאריכים",
     tripLength: "אורך הנסיעה",
     days: "ימים",
@@ -60,22 +91,19 @@ export const copy = {
     partySize: "גודל הקבוצה",
     driverAges: "גילי נהגים",
     languages: "שפות",
-    deposit: "פיקדון / חלוקה",
-    depositSplit: "מתחלקים בפיקדון",
-    depositOne: "צד אחד משלם פיקדון",
-    depositDiscuss: "נדבר על זה",
+    insurance: "ביטוח",
+    insuranceFull: "ביטוח מלא (אפס השתתפות עצמית)",
+    insuranceGravel: "כיסוי שמשות וחצץ",
+    insuranceBasic: "ביטוח בסיסי / כרטיס אשראי",
+    insuranceFlexible: "גמיש — נתאם יחד",
     notes: "הערות",
     whatsapp: "וואטסאפ",
-    telegram: "טלגרם",
-    email: "אימייל",
     submit: "פרסמו את הנסיעה",
     posting: "שומרים…",
     matchCount: "התאמות בכיוון ההפוך",
     viewMatches: "התאמות וציר מסירה",
     hideMatches: "סגירה",
     whatsappCta: "תיאום בוואטסאפ",
-    telegramCta: "טלגרם",
-    emailCta: "אימייל",
     sampleBadge: "דוגמה",
     noTrips: "אין נסיעות שמתאימות לסינון. אפשר לפרסם נסיעה או לנקות פילטרים.",
     noRelays: "עדיין אין התאמות פעילות. פרסמו נסיעה בכיוון ההפוך.",
@@ -119,7 +147,8 @@ export const copy = {
       "סמנו יחד לפני שמוסרים מפתחות. הסימונים נשמרים במכשיר הזה.",
     checklistReset: "איפוס הסימונים",
     check1: "כל הנהגים רשומים על חוזה ההשכרה, כולל Permiso de Cruce לארגנטינה ↔ צ׳ילה מראש.",
-    check2: "תנאי פיקדון, נזק והשתתפות עצמית כתובים ומוסכמים מראש.",
+    check2:
+      "כל הנהגים משני המקטעים מכוסים בפוליסת הביטוח, כולל כיסוי חצץ ושמשות לרוטה 40 / קרטרה אוסטרל, וחלוקת ההשתתפות העצמית מוסכמת מראש.",
     check3: "מיקום מדויק, שעה ותוכנית באפר למסירה באמצע הדרך.",
     check4: "וידאו 360° וצילומי הקפה: פאנלים, זכוכית, צמיגים ורזרבי, מד אוץ, דלק, כלים ומסמכים.",
     check5: "אנשי קשר של סוכנות ההשכרה ומספרי חירום אצל שני הצדדים.",
@@ -136,10 +165,20 @@ export const copy = {
     usd: "USD",
   },
   en: {
-    appName: "Car Relay",
-    tagline: "Round-trip rental, split with a crew heading the other way",
+    appName: "Hatzi-Hatzi",
+    tagline: "Split one round-trip rental — skip one-way drop-off fees",
     valueProp:
       "Pair with an opposite-direction group, hand off mid-route, and skip $1,000–$2,500+ one-way drop-off fees.",
+    explainerTitle: "Carretera Austral & Patagonia by car — why swap mid-route?",
+    explainerProblemLabel: "The problem:",
+    explainerProblem:
+      "A one-way rental on the Carretera Austral or in Patagonia (for example Puerto Montt → Balmaceda / El Calafate) usually comes with $1,000–$2,500+ drop-off fees, and sometimes one-way cars are not available at all.",
+    explainerSolutionLabel: "The fix:",
+    explainerSolution:
+      "Two groups heading opposite ways share one round-trip rental — one group rents and hands over the keys in the south, and the other returns the car north. You skip the drop-off fee and avoid driving the same road twice.",
+    explainerChileLabel: "Chile tip:",
+    explainerChile:
+      "Renting in Chile is usually significantly cheaper than in Argentina, and a Chile-only route also avoids the fee and wait for a cross-border permit.",
     langToggle: "עברית / EN",
     postTrip: "Post a trip",
     board: "Trip board",
@@ -162,9 +201,15 @@ export const copy = {
     any: "Any",
     class4x4: "4x4 / pickup",
     classSuv: "SUV / high clearance",
+    classSevenSeater: "7-seater",
+    classCampervan: "Campervan (sleeper)",
     classAny: "Any car",
     pickup: "Pickup",
     dropoff: "Drop-off / handoff",
+    allHubs: "All",
+    allDestinations: "All destinations",
+    allDestinationsChile: "All destinations in Chile",
+    allDestinationsArgentina: "All destinations in Argentina",
     directionLabel: "Trip direction (required)",
     directionNorthToSouth: "North to South",
     directionSouthToNorth: "South to North",
@@ -175,6 +220,15 @@ export const copy = {
     directionAll: "All directions",
     chooseDirectionFirst: "Choose a direction first to pick your pickup and drop-off hubs",
     directionRequired: "Please choose a trip direction: North to South or South to North",
+    countryLabel: "Country",
+    countryAll: "All countries",
+    countryChileOnly: "Chile only",
+    countryArgentinaOnly: "Argentina only",
+    countryBoth: "Argentina and Chile",
+    cheaper: "Cheaper",
+    chileCheaperTip:
+      "Tip: Renting in Chile is usually significantly cheaper than in Argentina (and avoids cross-border permit fees).",
+    noCrossBorderNeeded: "No cross-border permit is needed for a single-country trip.",
     dates: "Dates",
     tripLength: "Trip length",
     days: "days",
@@ -190,22 +244,19 @@ export const copy = {
     partySize: "Party size",
     driverAges: "Driver ages",
     languages: "Languages",
-    deposit: "Deposit / split",
-    depositSplit: "Split the deposit",
-    depositOne: "One side pays deposit",
-    depositDiscuss: "We’ll discuss",
+    insurance: "Insurance",
+    insuranceFull: "Full coverage (zero deductible)",
+    insuranceGravel: "Gravel & windshield coverage",
+    insuranceBasic: "Basic / credit card coverage",
+    insuranceFlexible: "Flexible — decide together",
     notes: "Notes",
     whatsapp: "WhatsApp",
-    telegram: "Telegram",
-    email: "Email",
     submit: "Publish trip",
     posting: "Saving…",
     matchCount: "Opposite-direction matches",
     viewMatches: "Matches & relay timeline",
     hideMatches: "Close",
     whatsappCta: "Coordinate on WhatsApp",
-    telegramCta: "Telegram",
-    emailCta: "Email",
     sampleBadge: "Sample",
     noTrips: "No trips match these filters. Post a trip or clear filters.",
     noRelays: "No active relays yet. Post a trip heading the other way.",
@@ -248,7 +299,8 @@ export const copy = {
     checklistIntro: "Tick these together before handing over the keys. Checks stay on this device.",
     checklistReset: "Reset checks",
     check1: "Every driver is on the rental contract, with the Argentina ↔ Chile Permiso de Cruce arranged upfront.",
-    check2: "Deposit, damage, and deductible split terms are written down and agreed.",
+    check2:
+      "Every driver from both legs is covered on the insurance policy, gravel and windshield coverage is confirmed for Ruta 40 / Carretera Austral, and any deductible split is agreed upfront.",
     check3: "Exact handoff place, time, and buffer plan.",
     check4: "360° video and walkaround photos: panels, glass, tires/spare, odometer, fuel, tools, documents.",
     check5: "Rental agency contacts and emergency numbers saved on both sides.",
@@ -283,6 +335,30 @@ export function flexibilityLabel(lang: Lang, flexibility: Flexibility): string {
   if (flexibility === "flex12") return dict.flex12;
   if (flexibility === "flex35") return dict.flex35;
   return dict.flexOpen;
+}
+
+export function carClassLabel(lang: Lang, carClass: CarClass): string {
+  const dict = t(lang);
+  if (carClass === "4x4") return dict.class4x4;
+  if (carClass === "suv") return dict.classSuv;
+  if (carClass === "seven_seater") return dict.classSevenSeater;
+  if (carClass === "campervan") return dict.classCampervan;
+  return dict.classAny;
+}
+
+export function insuranceLabel(lang: Lang, insurance: InsurancePreference): string {
+  const dict = t(lang);
+  if (insurance === "full") return dict.insuranceFull;
+  if (insurance === "gravel_windshield") return dict.insuranceGravel;
+  if (insurance === "basic_card") return dict.insuranceBasic;
+  return dict.insuranceFlexible;
+}
+
+export function countryScopeLabel(lang: Lang, scope: CountryScope): string {
+  const dict = t(lang);
+  if (scope === "chile_only") return dict.countryChileOnly;
+  if (scope === "argentina_only") return dict.countryArgentinaOnly;
+  return dict.countryBoth;
 }
 
 export const LANGUAGE_CHIPS = ["עברית", "English", "Español", "Português", "Français"] as const;

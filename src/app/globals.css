@@ -29,7 +29,9 @@ button,
 input,
 select,
 textarea {
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .card {
@@ -51,4 +53,15 @@ textarea {
   background: #16302b;
   color: white;
   border-color: #16302b;
+}
+
+.chip-all {
+  border-color: #16302b;
+  background: #16302b0d;
+  font-weight: 700;
+}
+
+.chip-all.chip-on {
+  background: #16302b;
+  color: white;
 }

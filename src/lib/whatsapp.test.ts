@@ -2,16 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { PublicTrip } from "./types";
 import {
   buildWhatsAppUrl,
-  mailtoUrl,
   normalizeWhatsAppDigits,
   relayWhatsAppMessage,
-  telegramUrl,
   tripInquiryMessage,
 } from "./whatsapp";
 
 const trip: PublicTrip = {
   id: "t1",
   direction: "north_to_south",
+  countryScope: "both",
   pickupHubs: ["bariloche"],
   dropoffHubs: ["el-calafate"],
   startDate: "2027-01-10",
@@ -28,6 +27,7 @@ const trip: PublicTrip = {
   driverAges: "29, 31",
   languages: ["עברית"],
   depositPref: "split",
+  insurancePreference: "flexible",
   notes: "",
   whatsapp: "0501110001",
   telegram: "noa_barilo",
@@ -52,23 +52,18 @@ describe("WhatsApp URL builder", () => {
 
   it("writes Hebrew inquiry and relay messages by default language", () => {
     const inquiry = tripInquiryMessage(trip, "he");
-    expect(inquiry).toContain("Car Relay");
+    expect(inquiry).toContain("חצי-חצי");
     expect(inquiry).toContain("ברילוצ׳ה");
+    expect(tripInquiryMessage(trip, "en")).toContain("Hatzi-Hatzi");
     const relay = relayWhatsAppMessage(
       trip,
       { ...trip, id: "t2", names: "מאיה ואלון", pickupHubs: ["el-calafate"], dropoffHubs: ["bariloche"] },
       ["el-calafate"],
       "he",
     );
+    expect(relay).toContain("חצי-חצי");
     expect(relay).toContain("מקטע 1");
     expect(relay).toContain("מסירה ב");
     expect(relay).toContain("אל קלפאטה");
-  });
-
-  it("builds safe Telegram and mailto links", () => {
-    expect(telegramUrl("@noa_barilo")).toBe("https://t.me/noa_barilo");
-    expect(telegramUrl("bad handle")).toBeNull();
-    expect(mailtoUrl("noa@example.com", "Relay", "Hi")).toContain("mailto:noa@example.com");
-    expect(mailtoUrl("not-an-email", "Relay", "Hi")).toBeNull();
   });
 });

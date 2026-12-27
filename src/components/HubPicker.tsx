@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { customHubId, formatHub, HUBS, isCustomHub, type Hub } from "@/lib/hubs";
+import {
+  allVisibleHubsSelected,
+  customHubId,
+  formatHub,
+  HUBS,
+  isCustomHub,
+  toggleAllVisibleHubs,
+  type Hub,
+} from "@/lib/hubs";
 import { useLang } from "./LanguageProvider";
 
 export function HubPicker({
@@ -17,9 +25,15 @@ export function HubPicker({
 }) {
   const { lang, copy } = useLang();
   const [custom, setCustom] = useState("");
+  const visibleIds = hubs.map((hub) => hub.id);
+  const allOn = allVisibleHubsSelected(value, visibleIds);
 
   function toggle(id: string) {
     onChange(value.includes(id) ? value.filter((item) => item !== id) : [...value, id]);
+  }
+
+  function toggleAll() {
+    onChange(toggleAllVisibleHubs(value, visibleIds));
   }
 
   function addCustom() {
@@ -31,9 +45,17 @@ export function HubPicker({
   }
 
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="min-w-0 space-y-2">
       <legend className="text-sm font-semibold">{label}</legend>
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          aria-pressed={allOn}
+          onClick={toggleAll}
+          className={`chip chip-all ${allOn ? "chip-on" : ""}`}
+        >
+          {copy.allHubs}
+        </button>
         {hubs.map((hub) => (
           <button
             key={hub.id}
@@ -50,7 +72,7 @@ export function HubPicker({
           </button>
         ))}
       </div>
-      <div className="flex gap-2">
+      <div className="flex min-w-0 gap-2">
         <input
           value={custom}
           onChange={(event) => setCustom(event.target.value)}
@@ -60,7 +82,7 @@ export function HubPicker({
         <button
           type="button"
           onClick={addCustom}
-          className="rounded-xl border border-[#16302B]/15 bg-white px-3 py-2 text-sm font-semibold"
+          className="shrink-0 rounded-xl border border-[#16302B]/15 bg-white px-3 py-2 text-sm font-semibold"
         >
           {copy.addCity}
         </button>
