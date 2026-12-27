@@ -80,7 +80,7 @@ textarea {
   display: inline-block;
   width: 0.58em;
   height: 0.58em;
-  margin-inline-start: 0.28em;
+  margin-inline-start: 12px;
   border-radius: 50% 50% 50% 0;
   background: #d96b27;
   box-shadow: 0 0 0 2px #16302b;

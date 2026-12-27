@@ -279,15 +279,25 @@ export function buildRoadWaypoints(layout: RoadLayout): Vec2[] {
   const outward = rtl ? -1 : 1;
   const flourish = mobile ? 180 : 380;
   const exitY = start.y + (mobile ? 10 : 14);
+  const railJoinX = rail(0.7);
+  const outwardStep = (distance: number) => {
+    const next = start.x + outward * distance;
+    if (rtl) return Math.max(railJoinX, Math.min(start.x - 8, next));
+    return Math.min(railJoinX, Math.max(start.x + 8, next));
+  };
   const points: Vec2[] = [{ x: start.x, y: start.y }];
 
-  // Leave the headline sideways into the outer rail so the lead stays off the body copy.
+  // Leave strictly outward from the pin so Catmull-Rom cannot bow back over the headline.
   points.push({
-    x: start.x + outward * (mobile ? 8 : 16),
-    y: start.y + 4,
+    x: outwardStep(mobile ? 16 : 28),
+    y: start.y,
   });
   points.push({
-    x: rail(0.7),
+    x: outwardStep(mobile ? 26 : 52),
+    y: start.y + 2,
+  });
+  points.push({
+    x: railJoinX,
     y: exitY,
   });
   points.push({

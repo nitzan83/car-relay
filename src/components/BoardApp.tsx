@@ -96,7 +96,7 @@ export function BoardApp() {
       <section className="space-y-1" data-road-section="hero">
         <h1 className="text-2xl font-bold leading-tight">
           {copy.tagline}
-          <span data-road-anchor="start" className="road-pin" aria-hidden="true" />
+          <span data-road-anchor="start" className="road-pin ms-3" aria-hidden="true" />
         </h1>
         <p className="text-sm leading-6 text-[#16302B]/80">{copy.valueProp}</p>
       </section>

@@ -116,6 +116,37 @@ describe("RTL coordinate mirroring", () => {
     expect(rtl.at(-1)!.x).toBeLessThan(layout.width * 0.1);
   });
 
+  it("leaves the start pin strictly outward before joining the margin rail", () => {
+    const layout = {
+      width: 1280,
+      viewportHeight: 800,
+      mobile: false,
+      start: { x: 640, y: 160 },
+      heroBottom: 240,
+      sectionYs: [320, 520],
+      pageBottom: 1400,
+    };
+    const ltr = buildRoadWaypoints({ ...layout, rtl: false });
+    const rtl = buildRoadWaypoints({
+      ...layout,
+      rtl: true,
+      start: { x: 640, y: 160 },
+    });
+    expect(ltr[1].x).toBeGreaterThan(ltr[0].x);
+    expect(ltr[2].x).toBeGreaterThan(ltr[1].x);
+    expect(ltr[1].y).toBe(ltr[0].y);
+    expect(rtl[1].x).toBeLessThan(rtl[0].x);
+    expect(rtl[2].x).toBeLessThan(rtl[1].x);
+    expect(rtl[1].y).toBe(rtl[0].y);
+
+    const ltrPath = buildSmoothPath(ltr);
+    const rtlPath = buildSmoothPath(rtl);
+    const ltrLead = ltrPath.filter((sample) => sample.s <= 40);
+    const rtlLead = rtlPath.filter((sample) => sample.s <= 40);
+    expect(Math.min(...ltrLead.map((sample) => sample.x))).toBeGreaterThanOrEqual(ltr[0].x - 0.6);
+    expect(Math.max(...rtlLead.map((sample) => sample.x))).toBeLessThanOrEqual(rtl[0].x + 0.6);
+  });
+
   it("keeps the rail outside the content column when bounds are provided", () => {
     const width = 390;
     const contentRight = 348;
