@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { formatDisplayDate } from "@/lib/dates";
-import { formatHubList, formatHubShort } from "@/lib/hubs";
+import { formatHubList, formatHubListDisplay, formatHubShort } from "@/lib/hubs";
+import { carClassLabel, insuranceLabel } from "@/lib/i18n";
 import type { MatchResult } from "@/lib/types";
 import { buildWhatsAppUrl, relayWhatsAppMessage } from "@/lib/whatsapp";
 import { useLang } from "./LanguageProvider";
@@ -16,7 +17,7 @@ export function RelayTimeline({ match }: { match: MatchResult }) {
   const arrow = lang === "he" ? "←" : "→";
 
   return (
-    <section className="card space-y-3 p-4">
+    <section className="card min-w-0 space-y-3 overflow-x-hidden p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{copy.relayTimeline}</h3>
         <div className="rounded-full bg-[#D96B27]/10 px-2.5 py-1 text-sm font-bold text-[#D96B27]">
@@ -33,14 +34,16 @@ export function RelayTimeline({ match }: { match: MatchResult }) {
         <LegCard
           title={copy.leg1}
           names={match.tripA.names}
-          route={`${formatHubList(match.tripA.pickupHubs, lang, true)} ${arrow} ${formatHubList(match.tripA.dropoffHubs, lang, true)}`}
+          route={`${formatHubListDisplay(match.tripA.pickupHubs, lang, true)} ${arrow} ${formatHubListDisplay(match.tripA.dropoffHubs, lang, true)}`}
           dates={`${formatDisplayDate(match.tripA.startDate, lang)} – ${formatDisplayDate(match.tripA.endDate, lang)}`}
+          details={`${carClassLabel(lang, match.tripA.carClass)} · ${insuranceLabel(lang, match.tripA.insurancePreference)}`}
         />
         <LegCard
           title={copy.leg2}
           names={match.tripB.names}
-          route={`${formatHubList(match.tripB.pickupHubs, lang, true)} ${arrow} ${formatHubList(match.tripB.dropoffHubs, lang, true)}`}
+          route={`${formatHubListDisplay(match.tripB.pickupHubs, lang, true)} ${arrow} ${formatHubListDisplay(match.tripB.dropoffHubs, lang, true)}`}
           dates={`${formatDisplayDate(match.tripB.startDate, lang)} – ${formatDisplayDate(match.tripB.endDate, lang)}`}
+          details={`${carClassLabel(lang, match.tripB.carClass)} · ${insuranceLabel(lang, match.tripB.insurancePreference)}`}
         />
       </div>
 
@@ -97,18 +100,21 @@ function LegCard({
   names,
   route,
   dates,
+  details,
 }: {
   title: string;
   names: string;
   route: string;
   dates: string;
+  details: string;
 }) {
   return (
-    <div className="rounded-xl border border-[#16302B]/10 bg-[#F7F5F0] p-3">
+    <div className="min-w-0 rounded-xl border border-[#16302B]/10 bg-[#F7F5F0] p-3">
       <div className="text-xs font-semibold text-[#D96B27]">{title}</div>
       <div className="font-semibold">{names}</div>
-      <div className="text-sm">{route}</div>
+      <div className="break-words text-sm">{route}</div>
       <div className="text-xs text-[#16302B]/70">{dates}</div>
+      <div className="mt-1 text-xs text-[#16302B]/70">{details}</div>
     </div>
   );
 }

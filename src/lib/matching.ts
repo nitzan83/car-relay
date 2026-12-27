@@ -1,5 +1,5 @@
 import { datesFitHandoff } from "./dates";
-import { estimateSavings, hubsOverlap } from "./hubs";
+import { countryScopesCompatible, estimateSavings, hubsOverlap } from "./hubs";
 import type {
   CarClass,
   MatchResult,
@@ -112,6 +112,7 @@ export function evaluateRelay(
   const a = toPublicTrip(tripX);
   const b = toPublicTrip(tripY);
   if (a.direction === b.direction) return null;
+  if (!countryScopesCompatible(a.countryScope ?? "both", b.countryScope ?? "both")) return null;
   const forward = orientation(a, b);
   const reverse = orientation(b, a);
   if (!forward && !reverse) return null;

@@ -10,7 +10,7 @@ export function AppHeader() {
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="min-w-0">
           <div className="text-lg font-bold tracking-tight text-[#16302B]">{copy.appName}</div>
-          <div className="truncate text-xs text-[#16302B]/70">{copy.tagline}</div>
+          <div className="text-xs leading-4 text-[#16302B]/70">{copy.tagline}</div>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <button

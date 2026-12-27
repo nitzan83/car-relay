@@ -2,16 +2,17 @@
 
 import { useState } from "react";
 import { formatDisplayDate } from "@/lib/dates";
-import { directionLabel, flexibilityLabel } from "@/lib/i18n";
-import { formatHubList } from "@/lib/hubs";
+import {
+  carClassLabel,
+  countryScopeLabel,
+  directionLabel,
+  flexibilityLabel,
+  insuranceLabel,
+} from "@/lib/i18n";
+import { formatHubListDisplay } from "@/lib/hubs";
 import { findMatchesForTrip } from "@/lib/matching";
 import type { PublicTrip } from "@/lib/types";
-import {
-  buildWhatsAppUrl,
-  mailtoUrl,
-  telegramUrl,
-  tripInquiryMessage,
-} from "@/lib/whatsapp";
+import { buildWhatsAppUrl, tripInquiryMessage } from "@/lib/whatsapp";
 import { useLang } from "./LanguageProvider";
 import { RelayTimeline } from "./RelayTimeline";
 
@@ -22,29 +23,30 @@ export function TripCard({ trip, allTrips }: { trip: PublicTrip; allTrips: Publi
   const arrow = lang === "he" ? "←" : "→";
   const inquiry = tripInquiryMessage(trip, lang);
   const wa = buildWhatsAppUrl(trip.whatsapp, inquiry);
-  const tg = trip.telegram ? telegramUrl(trip.telegram) : null;
-  const mail = trip.email
-    ? mailtoUrl(trip.email, "Car Relay", inquiry)
-    : null;
 
   return (
-    <article className="card p-4">
+    <article className="card min-w-0 overflow-x-hidden p-4">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-base font-bold leading-snug">
-            {formatHubList(trip.pickupHubs, lang)} {arrow} {formatHubList(trip.dropoffHubs, lang)}
+        <div className="min-w-0">
+          <div className="break-words text-base font-bold leading-snug">
+            {formatHubListDisplay(trip.pickupHubs, lang)} {arrow} {formatHubListDisplay(trip.dropoffHubs, lang)}
           </div>
           <div className="mt-1 text-sm text-[#16302B]/75">
             {formatDisplayDate(trip.startDate, lang)} – {formatDisplayDate(trip.endDate, lang)} ·{" "}
             {trip.tripLengthDays} {copy.days}
           </div>
-          <div className="mt-2">
+          <div className="mt-2 flex flex-wrap gap-1.5">
             <span className="rounded-full bg-[#D96B27]/10 px-2 py-0.5 text-[11px] font-semibold text-[#D96B27]">
               {directionLabel(lang, trip.direction)}
             </span>
+            {trip.countryScope !== "both" ? (
+              <span className="rounded-full bg-[#16302B]/8 px-2 py-0.5 text-[11px] font-semibold">
+                {countryScopeLabel(lang, trip.countryScope)}
+              </span>
+            ) : null}
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex shrink-0 flex-col items-end gap-1">
           {trip.isSeed ? (
             <span className="rounded-full bg-[#16302B]/8 px-2 py-0.5 text-[11px] font-semibold">
               {copy.sampleBadge}
@@ -62,9 +64,7 @@ export function TripCard({ trip, allTrips }: { trip: PublicTrip; allTrips: Publi
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         <span className="chip">{flexibilityLabel(lang, trip.flexibility)}</span>
-        <span className="chip">
-          {trip.carClass === "4x4" ? copy.class4x4 : trip.carClass === "suv" ? copy.classSuv : copy.classAny}
-        </span>
+        <span className="chip">{carClassLabel(lang, trip.carClass)}</span>
         <span className="chip">
           {trip.transmission === "automatic"
             ? copy.automatic
@@ -72,6 +72,7 @@ export function TripCard({ trip, allTrips }: { trip: PublicTrip; allTrips: Publi
               ? copy.manual
               : copy.any}
         </span>
+        <span className="chip">{insuranceLabel(lang, trip.insurancePreference)}</span>
         {trip.crossBorder ? <span className="chip">{copy.crossBorder}</span> : null}
         {trip.maxUsd != null ? (
           <span className="chip">
@@ -105,24 +106,6 @@ export function TripCard({ trip, allTrips }: { trip: PublicTrip; allTrips: Publi
         >
           {copy.whatsappCta}
         </a>
-        {tg ? (
-          <a
-            href={tg}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-full border border-[#16302B]/15 bg-white px-3 py-2 text-sm font-semibold"
-          >
-            {copy.telegramCta}
-          </a>
-        ) : null}
-        {mail ? (
-          <a
-            href={mail}
-            className="rounded-full border border-[#16302B]/15 bg-white px-3 py-2 text-sm font-semibold"
-          >
-            {copy.emailCta}
-          </a>
-        ) : null}
       </div>
 
       {open ? (

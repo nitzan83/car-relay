@@ -8,13 +8,15 @@ import {
   memoryListTrips,
   memoryUpdateTrip,
 } from "./memory-db";
-import { inferDirection, isDirection } from "./hubs";
+import { inferCountryScope, inferDirection, isCountryScope, isDirection } from "./hubs";
 import { SEED_TRIPS } from "./seeds";
 import type {
   CarClass,
+  CountryScope,
   DepositPref,
   Direction,
   Flexibility,
+  InsurancePreference,
   PublicTrip,
   Transmission,
   TripInput,
@@ -86,12 +88,30 @@ function rowDirection(row: Record<string, unknown>, pickupHubs: string[], dropof
   return inferDirection(pickupHubs, dropoffHubs);
 }
 
+function rowCountryScope(
+  row: Record<string, unknown>,
+  pickupHubs: string[],
+  dropoffHubs: string[],
+): CountryScope {
+  if (isCountryScope(row.country_scope)) return row.country_scope;
+  return inferCountryScope(pickupHubs, dropoffHubs);
+}
+
+function rowInsurance(value: unknown): InsurancePreference {
+  if (value === "full" || value === "gravel_windshield" || value === "basic_card" || value === "flexible") {
+    return value;
+  }
+  return "flexible";
+}
+
 function rowToTrip(row: Record<string, unknown>): TripRecord {
   const pickupHubs = asStringArray(row.pickup_hubs);
   const dropoffHubs = asStringArray(row.dropoff_hubs);
+  const countryScope = rowCountryScope(row, pickupHubs, dropoffHubs);
   return {
     id: String(row.id),
     direction: rowDirection(row, pickupHubs, dropoffHubs),
+    countryScope,
     pickupHubs,
     dropoffHubs,
     startDate: asIsoDate(row.start_date),
@@ -100,7 +120,7 @@ function rowToTrip(row: Record<string, unknown>): TripRecord {
     flexibility: row.flexibility as Flexibility,
     transmission: row.transmission as Transmission,
     carClass: row.car_class as CarClass,
-    crossBorder: Boolean(row.cross_border),
+    crossBorder: countryScope === "both" ? Boolean(row.cross_border) : false,
     targetUsd: row.target_usd == null ? null : Number(row.target_usd),
     maxUsd: row.max_usd == null ? null : Number(row.max_usd),
     names: String(row.names),
@@ -108,6 +128,7 @@ function rowToTrip(row: Record<string, unknown>): TripRecord {
     driverAges: String(row.driver_ages ?? ""),
     languages: asStringArray(row.languages),
     depositPref: (row.deposit_pref as DepositPref) || "discuss",
+    insurancePreference: rowInsurance(row.insurance_preference),
     notes: String(row.notes ?? ""),
     whatsapp: String(row.whatsapp ?? ""),
     telegram: row.telegram ? String(row.telegram) : null,
@@ -132,6 +153,7 @@ async function bootstrapNeon(): Promise<void> {
     CREATE TABLE IF NOT EXISTS trips (
       id TEXT PRIMARY KEY,
       direction TEXT NOT NULL DEFAULT 'north_to_south',
+      country_scope TEXT NOT NULL DEFAULT 'both',
       pickup_hubs TEXT[] NOT NULL,
       dropoff_hubs TEXT[] NOT NULL,
       start_date DATE NOT NULL,
@@ -148,6 +170,7 @@ async function bootstrapNeon(): Promise<void> {
       driver_ages TEXT,
       languages TEXT[] NOT NULL DEFAULT '{}',
       deposit_pref TEXT,
+      insurance_preference TEXT NOT NULL DEFAULT 'flexible',
       notes TEXT,
       whatsapp TEXT,
       telegram TEXT,
@@ -166,6 +189,8 @@ async function bootstrapNeon(): Promise<void> {
     )
   `;
   await sql`ALTER TABLE trips ADD COLUMN IF NOT EXISTS direction TEXT`;
+  await sql`ALTER TABLE trips ADD COLUMN IF NOT EXISTS country_scope TEXT NOT NULL DEFAULT 'both'`;
+  await sql`ALTER TABLE trips ADD COLUMN IF NOT EXISTS insurance_preference TEXT NOT NULL DEFAULT 'flexible'`;
 
   const missingDirection = await sql`
     SELECT id, pickup_hubs, dropoff_hubs, direction
@@ -191,21 +216,53 @@ async function bootstrapNeon(): Promise<void> {
   await sql`ALTER TABLE trips ALTER COLUMN direction SET DEFAULT 'north_to_south'`;
   await sql`ALTER TABLE trips ALTER COLUMN direction SET NOT NULL`;
 
+  await sql`
+    UPDATE trips
+    SET country_scope = 'both'
+    WHERE country_scope IS NULL
+       OR country_scope NOT IN ('both', 'chile_only', 'argentina_only')
+  `;
+  await sql`ALTER TABLE trips ALTER COLUMN country_scope SET DEFAULT 'both'`;
+  await sql`ALTER TABLE trips ALTER COLUMN country_scope SET NOT NULL`;
+
+  await sql`
+    UPDATE trips
+    SET insurance_preference = 'flexible'
+    WHERE insurance_preference IS NULL
+       OR insurance_preference NOT IN ('full', 'gravel_windshield', 'basic_card', 'flexible')
+  `;
+  await sql`ALTER TABLE trips ALTER COLUMN insurance_preference SET DEFAULT 'flexible'`;
+  await sql`ALTER TABLE trips ALTER COLUMN insurance_preference SET NOT NULL`;
+
+  for (const trip of SEED_TRIPS) {
+    await sql`
+      UPDATE trips
+      SET
+        country_scope = ${trip.countryScope},
+        insurance_preference = ${trip.insurancePreference},
+        cross_border = ${trip.crossBorder},
+        telegram = ${trip.telegram},
+        email = ${trip.email},
+        notes = ${trip.notes}
+      WHERE id = ${trip.id} AND is_seed = TRUE
+    `;
+  }
+
   const seeded = await sql`SELECT value FROM app_meta WHERE key = 'seeded_v1'`;
   if (seeded.length > 0) return;
 
   for (const trip of SEED_TRIPS) {
     await sql`
       INSERT INTO trips (
-        id, direction, pickup_hubs, dropoff_hubs, start_date, end_date, trip_length_days,
+        id, direction, country_scope, pickup_hubs, dropoff_hubs, start_date, end_date, trip_length_days,
         flexibility, transmission, car_class, cross_border, target_usd, max_usd,
-        names, party_size, driver_ages, languages, deposit_pref, notes, whatsapp,
+        names, party_size, driver_ages, languages, deposit_pref, insurance_preference, notes, whatsapp,
         telegram, email, status, is_seed, edit_token, created_at, updated_at
       ) VALUES (
-        ${trip.id}, ${trip.direction}, ${trip.pickupHubs}, ${trip.dropoffHubs}, ${trip.startDate}, ${trip.endDate},
+        ${trip.id}, ${trip.direction}, ${trip.countryScope}, ${trip.pickupHubs}, ${trip.dropoffHubs}, ${trip.startDate}, ${trip.endDate},
         ${trip.tripLengthDays}, ${trip.flexibility}, ${trip.transmission}, ${trip.carClass},
         ${trip.crossBorder}, ${trip.targetUsd}, ${trip.maxUsd}, ${trip.names}, ${trip.partySize},
-        ${trip.driverAges}, ${trip.languages}, ${trip.depositPref}, ${trip.notes}, ${trip.whatsapp},
+        ${trip.driverAges}, ${trip.languages}, ${trip.depositPref}, ${trip.insurancePreference}, ${trip.notes}, ${trip.whatsapp},
         ${trip.telegram}, ${trip.email}, ${trip.status}, ${trip.isSeed}, ${trip.editToken},
         ${trip.createdAt}, ${trip.updatedAt}
       )
@@ -264,15 +321,15 @@ export async function insertTrip(trip: TripRecord): Promise<TripRecord> {
   const sql = getSql();
   await sql`
     INSERT INTO trips (
-      id, direction, pickup_hubs, dropoff_hubs, start_date, end_date, trip_length_days,
+      id, direction, country_scope, pickup_hubs, dropoff_hubs, start_date, end_date, trip_length_days,
       flexibility, transmission, car_class, cross_border, target_usd, max_usd,
-      names, party_size, driver_ages, languages, deposit_pref, notes, whatsapp,
+      names, party_size, driver_ages, languages, deposit_pref, insurance_preference, notes, whatsapp,
       telegram, email, status, is_seed, edit_token, created_at, updated_at
     ) VALUES (
-      ${trip.id}, ${trip.direction}, ${trip.pickupHubs}, ${trip.dropoffHubs}, ${trip.startDate}, ${trip.endDate},
+      ${trip.id}, ${trip.direction}, ${trip.countryScope}, ${trip.pickupHubs}, ${trip.dropoffHubs}, ${trip.startDate}, ${trip.endDate},
       ${trip.tripLengthDays}, ${trip.flexibility}, ${trip.transmission}, ${trip.carClass},
       ${trip.crossBorder}, ${trip.targetUsd}, ${trip.maxUsd}, ${trip.names}, ${trip.partySize},
-      ${trip.driverAges}, ${trip.languages}, ${trip.depositPref}, ${trip.notes}, ${trip.whatsapp},
+      ${trip.driverAges}, ${trip.languages}, ${trip.depositPref}, ${trip.insurancePreference}, ${trip.notes}, ${trip.whatsapp},
       ${trip.telegram}, ${trip.email}, ${trip.status}, ${trip.isSeed}, ${trip.editToken},
       ${trip.createdAt}, ${trip.updatedAt}
     )
@@ -297,6 +354,7 @@ export async function updateTrip(
   await sql`
     UPDATE trips SET
       direction = ${next.direction},
+      country_scope = ${next.countryScope},
       pickup_hubs = ${next.pickupHubs},
       dropoff_hubs = ${next.dropoffHubs},
       start_date = ${next.startDate},
@@ -313,6 +371,7 @@ export async function updateTrip(
       driver_ages = ${next.driverAges},
       languages = ${next.languages},
       deposit_pref = ${next.depositPref},
+      insurance_preference = ${next.insurancePreference},
       notes = ${next.notes},
       whatsapp = ${next.whatsapp},
       telegram = ${next.telegram},
