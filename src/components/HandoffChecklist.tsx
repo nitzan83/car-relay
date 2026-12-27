@@ -57,7 +57,7 @@ export function HandoffChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <section className="card space-y-3 p-4">
+    <section className="card space-y-3 p-4" data-road-section="checklist">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">{copy.checklist}</h2>

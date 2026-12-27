@@ -65,3 +65,25 @@ textarea {
   background: #16302b;
   color: white;
 }
+
+.home-road-lane {
+  padding-inline-end: 2.35rem;
+}
+
+@media (min-width: 900px) {
+  .home-road-lane {
+    padding-inline-end: 0;
+  }
+}
+
+.road-pin {
+  display: inline-block;
+  width: 0.58em;
+  height: 0.58em;
+  margin-inline-start: 0.28em;
+  border-radius: 50% 50% 50% 0;
+  background: #d96b27;
+  box-shadow: 0 0 0 2px #16302b;
+  transform: rotate(-45deg);
+  vertical-align: 0.02em;
+}

@@ -8,7 +8,7 @@ export function RouteExplainer() {
   const [open, setOpen] = useState(false);
 
   return (
-    <section className="card min-w-0 overflow-x-hidden">
+    <section className="card min-w-0 overflow-x-hidden" data-road-section="explainer">
       <button
         type="button"
         aria-expanded={open}
